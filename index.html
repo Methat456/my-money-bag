@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Money Bag - Personal Finance</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.98);
+            --primary-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            --accent: #4f46e5; 
+            --success: #10b981; 
+            --danger: #ef4444;
+            --text-main: #1f2937;
+            --text-sub: #6b7280;
+        }
+
+        body {
+            font-family: 'Prompt', sans-serif;
+            background: #0f172a;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(79, 70, 229, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(124, 58, 237, 0.1) 0px, transparent 50%);
+            background-attachment: fixed;
+            min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; margin: 0;
+        }
+
+        .container {
+            background: var(--glass-bg);
+            padding: 40px; border-radius: 32px; 
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            width: 100%; max-width: 1000px;
+            box-sizing: border-box;
+        }
+
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 40px; }
+
+        .projection-card {
+            background: var(--primary-gradient); color: white;
+            padding: 30px; border-radius: 24px; text-align: center;
+            box-shadow: 0 10px 20px rgba(79, 70, 229, 0.3);
+            margin-bottom: 25px;
+        }
+
+        .input-card {
+            background: #ffffff; padding: 25px; border-radius: 24px;
+            border: 1px solid #f3f4f6;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        label { font-size: 14px; color: var(--text-main); font-weight: 600; display: block; margin-bottom: 8px; margin-left: 4px; }
+
+        input, select {
+            width: 100%; padding: 14px; margin-bottom: 20px;
+            border: 1px solid #e5e7eb; border-radius: 12px;
+            font-size: 15px; outline: none; box-sizing: border-box;
+            transition: all 0.2s; background: #f9fafb;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--accent); background: #fff;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+        }
+
+        .grid-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+        .btn-add {
+            width: 100%; padding: 18px; border-radius: 14px; border: none;
+            background: var(--accent); color: white; font-weight: 600; font-size: 16px;
+            cursor: pointer; transition: 0.3s;
+            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.4);
+        }
+
+        .btn-add:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(79, 70, 229, 0.6); }
+
+        .history-list { margin-top: 10px; max-height: 300px; overflow-y: auto; padding-right: 10px; }
+        
+        .history-list::-webkit-scrollbar { width: 6px; }
+        .history-list::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 10px; }
+
+        .history-item {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #fff; padding: 16px; border-radius: 16px;
+            margin-bottom: 12px; border: 1px solid #f3f4f6;
+            transition: 0.2s;
+        }
+
+        .delete-btn {
+            background: #fee2e2; color: var(--danger); border: none;
+            padding: 8px 12px; border-radius: 10px; cursor: pointer;
+            font-size: 12px; font-weight: 600; transition: 0.2s;
+        }
+        
+        .delete-btn:hover { background: var(--danger); color: white; }
+
+        .chart-box { 
+            background: #fff; padding: 20px; border-radius: 24px; 
+            border: 1px solid #f3f4f6; height: 280px; margin-bottom: 25px; 
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div style="text-align: center; margin-bottom: 40px;">
+        <h1 style="margin: 0; color: #111827; font-size: 38px; font-weight: 600;">My Money Bag 💰</h1>
+        <p id="aiAdvice" style="color: var(--text-sub); margin-top: 10px; font-size: 16px;">ระบบบันทึกรายรับ – รายจ่ายส่วนบุคคล</p>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="left-panel">
+            <div class="input-card">
+                <label>💰 เงินเก็บที่มีอยู่ / งบประมาณเริ่มต้น</label>
+                <input type="number" id="initialBalInput" placeholder="0.00" onchange="saveInit()">
+                
+                <div style="height: 1px; background: #f3f4f6; margin: 25px 0;"></div>
+
+                <label>📅 วันที่บันทึก</label>
+                <input type="date" id="dateIn">
+                
+                <label>📝 รายการ</label>
+                <input type="text" id="descIn" placeholder="เช่น ค่าอาหาร, เงินเดือน">
+                
+                <div class="grid-inputs">
+                    <div>
+                        <label>💵 จำนวนเงิน</label>
+                        <input type="number" id="amtIn" placeholder="0.00">
+                    </div>
+                    <div>
+                        <label>🏷️ ประเภท</label>
+                        <select id="typeIn">
+                            <option value="expense" selected>รายจ่าย (-)</option>
+                            <option value="income">รายรับ (+)</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn-add" onclick="saveData()">บันทึกรายการ</button>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="projection-card">
+                <small style="text-transform: uppercase; letter-spacing: 1px; opacity: 0.8; font-size: 11px;">ยอดเงินสุทธิทั้งหมด</small>
+                <h1 id="totalNet" style="margin: 8px 0; font-size: 42px;">฿ 0</h1>
+                <div style="background: rgba(255,255,255,0.15); padding: 10px; border-radius: 12px; display: inline-block;">
+                    <span style="font-size: 13px;">คาดการณ์เงินเก็บใน 12 เดือนข้างหน้า: <strong id="predictVal">฿ 0</strong></span>
+                </div>
+            </div>
+
+            <div class="chart-box">
+                <canvas id="wealthChart"></canvas>
+            </div>
+
+            <div id="listArea" class="history-list"></div>
+        </div>
+    </div>
+    
+    <div style="text-align: center; margin-top: 30px;">
+        <button onclick="resetAll()" style="background:none; border:none; color:#9ca3af; font-size:12px; cursor:pointer; text-decoration: underline;">ล้างฐานข้อมูลทั้งหมด</button>
+    </div>
+</div>
+
+<script>
+    let myChart;
+    document.getElementById('dateIn').valueAsDate = new Date();
+
+    function saveInit() {
+        localStorage.setItem('init_val', document.getElementById('initialBalInput').value);
+        render();
+    }
+
+    function render() {
+        // ใช้ Key เดิมเพื่อให้ข้อมูลเก่าไม่หาย
+        const data = JSON.parse(localStorage.getItem('metha_final_v5')) || [];
+        const init = Number(localStorage.getItem('init_val')) || 0;
+        document.getElementById('initialBalInput').value = init || "";
+
+        let inc = 0, exp = 0, html = "";
+        data.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        data.forEach((item) => {
+            const a = Number(item.amt);
+            const d = new Date(item.date).toLocaleDateString('th-TH', {day:'numeric', month:'short'});
+            const isInc = item.type === 'income';
+            
+            if(isInc) inc += a; else exp += a;
+
+            html += `
+                <div class="history-item">
+                    <div style="display:flex; align-items:center;">
+                        <div style="width:4px; height:30px; border-radius:4px; background:${isInc ? 'var(--success)' : 'var(--danger)'}; margin-right:15px;"></div>
+                        <div><small style="color:#9ca3af">${d}</small><br><b style="color:#374151">${item.desc}</b></div>
+                    </div>
+                    <div style="text-align:right;">
+                        <span style="color:${isInc ? 'var(--success)' : 'var(--danger)'}; font-weight:600; font-size:16px; margin-right:15px;">
+                            ${isInc ? '+' : '-'}${a.toLocaleString()}
+                        </span>
+                        <button class="delete-btn" onclick="deleteItem(${item.id})">ลบ</button>
+                    </div>
+                </div>`;
+        });
+
+        const netTotal = (init + inc) - exp;
+        document.getElementById('totalNet').innerText = `฿ ${netTotal.toLocaleString()}`;
+        document.getElementById('predictVal').innerText = `฿ ${(netTotal * 12).toLocaleString()}`;
+        document.getElementById('listArea').innerHTML = html;
+        updateChart(inc, exp);
+    }
+
+    function saveData() {
+        const date = document.getElementById('dateIn').value;
+        const desc = document.getElementById('descIn').value;
+        const amt = document.getElementById('amtIn').value;
+        const type = document.getElementById('typeIn').value;
+
+        if(!desc || !amt) return alert("กรุณากรอกข้อมูลให้ครบถ้วน");
+
+        const data = JSON.parse(localStorage.getItem('metha_final_v5')) || [];
+        data.push({ id: Date.now(), date, desc, amt, type });
+        localStorage.setItem('metha_final_v5', JSON.stringify(data));
+
+        document.getElementById('descIn').value = "";
+        document.getElementById('amtIn').value = "";
+        render();
+    }
+
+    function deleteItem(id) {
+        if(confirm("ยืนยันการลบรายการนี้?")) {
+            let data = JSON.parse(localStorage.getItem('metha_final_v5')) || [];
+            data = data.filter(item => item.id !== id);
+            localStorage.setItem('metha_final_v5', JSON.stringify(data));
+            render();
+        }
+    }
+
+    function updateChart(inc, exp) {
+        const ctx = document.getElementById('wealthChart').getContext('2d');
+        if(myChart) myChart.destroy();
+        
+        if(inc === 0 && exp === 0) {
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: { datasets: [{ data: [1], backgroundColor: ['#f3f4f6'] }] },
+                options: { cutout: '80%', maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+            return;
+        }
+
+        myChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['รายรับ', 'รายจ่าย'],
+                datasets: [{ 
+                    data: [inc, exp], 
+                    backgroundColor: ['#10b981', '#ef4444'], 
+                    borderWidth: 0
+                }]
+            },
+            options: { 
+                cutout: '75%', 
+                maintainAspectRatio: false, 
+                plugins: { 
+                    legend: { position: 'bottom', labels: { font: { family: 'Prompt' } } } 
+                } 
+            }
+        });
+    }
+
+    function resetAll() {
+        if(confirm("ล้างข้อมูลทั้งหมด?")) {
+            localStorage.clear();
+            render();
+        }
+    }
+
+    render();
+</script>
+</body>
+</html>
